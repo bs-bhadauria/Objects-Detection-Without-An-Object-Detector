@@ -1,0 +1,34 @@
+# Capture profiles for controlled vs. challenging scenes
+# Override keys from configs/default.yaml
+
+profiles:
+  controlled:
+    preprocessing:
+      apply_clahe: false
+      blur_kernel_size: 5
+    segmentation:
+      method: "hybrid"
+      use_grabcut_fallback: true
+      lab_chroma_min: 14
+    watershed:
+      enabled: true
+      distance_threshold_ratio: 0.45
+    matching:
+      minimum_similarity: 0.52
+      minimum_class_margin: 0.03
+
+  challenging:
+    preprocessing:
+      apply_clahe: true
+      blur_kernel_size: 5
+    segmentation:
+      method: "hybrid"
+      use_grabcut_fallback: true
+      lab_chroma_min: 12
+    watershed:
+      enabled: true
+      distance_threshold_ratio: 0.38
+      min_peak_distance: 20
+    matching:
+      minimum_similarity: 0.48
+      minimum_class_margin: 0.02

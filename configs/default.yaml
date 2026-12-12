@@ -1,0 +1,105 @@
+# Guardex AI Task 2 — Classical Computer Vision Object Finder
+# Default configuration (all thresholds centralized here)
+
+input:
+  image_path: "data/input/controlled/fruit_scene.jpg"
+  max_dimension: 1280  # Resize longest edge if larger, preserving aspect ratio (null to disable)
+
+preprocessing:
+  blur_kernel_size: 5          # Odd integer >= 1 (1 disables blur)
+  apply_clahe: false           # Optional L-channel CLAHE for uneven lighting
+  clahe_clip_limit: 2.0
+  clahe_tile_grid_size: 8
+
+segmentation:
+  method: "hybrid"             # "hsv", "lab", "grabcut", or "hybrid"
+  use_hsv: true
+  use_lab: true
+  use_grabcut_fallback: true
+  grabcut_iterations: 4
+  morphology_kernel_size: 5
+  open_iterations: 1
+  close_iterations: 1
+  fill_holes: true
+  max_hole_ratio: 0.005
+  crevice_v_min: 70            # Preserve dark shadow crevices between touching fruits
+  # Multi-range HSV thresholds [H_min, S_min, V_min] to [H_max, S_max, V_max]
+  # OpenCV HSV: H in [0, 179], S in [0, 255], V in [0, 255]
+  hsv_ranges:
+    red_low:
+      lower: [0, 70, 50]
+      upper: [10, 255, 255]
+    red_high:
+      lower: [165, 70, 50]
+      upper: [179, 255, 255]
+    orange_yellow:
+      lower: [11, 80, 70]
+      upper: [34, 255, 255]
+    green:
+      lower: [35, 50, 45]
+      upper: [85, 255, 255]
+  lab_chroma_min: 14           # Minimum distance from neutral gray (a=128, b=128) in Lab
+
+watershed:
+  enabled: true
+  min_area_for_split_ratio: 0.015  # Only attempt split on components larger than this fraction of image
+  distance_threshold_ratio: 0.42   # Relative to component max distance transform
+  min_peak_distance: 25            # Minimum pixel separation between seed peaks
+  sure_bg_dilate_iterations: 3
+
+regions:
+  min_area_ratio: 0.002        # Minimum candidate area / total image area
+  max_area_ratio: 0.45         # Maximum candidate area / total image area
+  min_circularity: 0.25        # Loose bound to allow partial occlusion/stems
+  min_solidity: 0.55           # Reject thin/jagged noise
+  min_aspect_ratio: 0.45       # w/h lower bound
+  max_aspect_ratio: 2.20       # w/h upper bound
+  retain_border_regions: true  # Keep border-touching regions with partial=True flag
+  duplicate_iou_threshold: 0.85
+
+features:
+  crop_size: 64                # Normalized square size (aspect-preserving padded) for HOG/LBP
+  hsv_bins: [16, 16]           # H and S histogram bins
+  lab_bins: [12, 12]           # a and b histogram bins
+  hog_orientations: 9
+  hog_pixels_per_cell: [8, 8]
+  hog_cells_per_block: [2, 2]
+  lbp_radius: 1
+  lbp_points: 8
+  lbp_method: "uniform"
+  orb_enabled: false
+  sift_enabled: false
+
+database:
+  references_dir: "data/references"
+  db_path: "outputs/reference_db.npz"
+  meta_path: "outputs/reference_db_meta.json"
+  auto_segment_references: true
+
+matching:
+  weights:
+    color: 0.50
+    hog: 0.20
+    lbp: 0.20
+    shape: 0.10
+  aggregation: "top_k_mean"    # "max" or "top_k_mean"
+  top_k: 2
+  shape_distance_scale: 1.5
+  minimum_similarity: 0.52     # Below this -> "unknown"
+  minimum_class_margin: 0.03   # Below this diff between apple & orange -> "unknown"
+
+comparison:
+  template_scales: [0.6, 0.8, 1.0, 1.2, 1.4]
+  template_threshold: 0.55
+  template_nms_iou: 0.40
+  orb_n_features: 500
+  orb_ratio_test: 0.75
+  min_good_matches: 8
+
+output:
+  output_dir: "outputs"
+  save_masks: true
+  save_debug: true
+  save_annotated: true
+  save_json: true
+  save_csv: true
